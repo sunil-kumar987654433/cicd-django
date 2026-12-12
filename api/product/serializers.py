@@ -25,11 +25,6 @@ class ProductSerializers(serializers.ModelSerializer):
         model = Product
         fields = ("name", 'user', 'price', 'discount','product_images', 'uploaded_image')
 
-    # def to_internal_value(self, data):
-    #     d= super().to_internal_value(data)
-    #     p=d.copy()
-    #     print(p.keys())
-    #     return p
 
     def create(self, validated_data):
         uploaded_image = validated_data.pop('uploaded_image')

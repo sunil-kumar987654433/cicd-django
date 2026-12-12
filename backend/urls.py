@@ -34,6 +34,10 @@ SPECTACULAR_SETTINGS = {
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/v1/', include("api.urls")),
+    path("products/", include("product.urls", namespace='product')),
+    path("account/", include("account.urls", namespace='account')),
+
+
     path('schema/', SpectacularAPIView.as_view(), name='schema'),
     # Optional UI:
     path('swagger-ui/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
