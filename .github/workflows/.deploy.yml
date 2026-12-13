@@ -1,0 +1,109 @@
+# Path in your repo: .github/workflows/deploy.yml
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  AWS_REGION: ap-south-1
+  APP: django-app
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: testdb
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U test" --health-interval 5s --health-retries 10
+    env:
+      SECRET_KEY: ci-only-key
+      ALLOWED_HOSTS: localhost,testserver
+      POSTGRES_DB: testdb
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+      POSTGRES_HOST: localhost
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python manage.py test
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    concurrency: deploy-production
+    steps:
+      - uses: actions/checkout@v6
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and push images
+        id: build
+        run: |
+          REGISTRY="${{ steps.ecr.outputs.registry }}"
+          for TARGET in app nginx; do
+            REPO="$APP"
+            [ "$TARGET" = "nginx" ] && REPO="$APP-nginx"
+            IMAGE="$REGISTRY/$REPO:${{ github.sha }}"
+            docker build --target "$TARGET" -t "$IMAGE" .
+            docker push "$IMAGE"
+            echo "$TARGET=$IMAGE" >> "$GITHUB_OUTPUT"
+          done
+
+      - name: Download task definitions created by Terraform
+        run: |
+          aws ecs describe-task-definition --task-definition "$APP" --query taskDefinition > app.json
+          aws ecs describe-task-definition --task-definition "$APP-migrate" --query taskDefinition > migrate.json
+
+      - id: migrate-def
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: migrate.json
+          container-name: web
+          image: ${{ steps.build.outputs.app }}
+      - name: Run migrations
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.migrate-def.outputs.task-definition }}
+          cluster: django-app-cluster
+          run-task: true
+          run-task-launch-type: EC2
+          wait-for-task-stopped: true
+
+      - id: web-def
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: app.json
+          container-name: web
+          image: ${{ steps.build.outputs.app }}
+      - id: nginx-def
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: ${{ steps.web-def.outputs.task-definition }}
+          container-name: nginx
+          image: ${{ steps.build.outputs.nginx }}
+      - name: Deploy
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.nginx-def.outputs.task-definition }}
+          cluster: django-app-cluster
+          service: django-app-service
+          wait-for-service-stability: true
