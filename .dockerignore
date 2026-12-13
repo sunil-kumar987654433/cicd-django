@@ -12,3 +12,5 @@ uv.lock
 .python-version
 db.sqlite3
 pyproject.toml
+media/
+.env.test
