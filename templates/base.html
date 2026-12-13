@@ -9,6 +9,7 @@
   </head>
   <!-- bootstrap5.3.9.min.css -->
   <body>
+      {% include 'account/navbar.html' %}
     {% block content %}{% endblock %}
     <script src="{% static 'assets/js/bootstrap5.3.9.bundle.min.js' %}"></script>
     {% block js %}{% endblock %}

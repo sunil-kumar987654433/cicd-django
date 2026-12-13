@@ -1,0 +1,58 @@
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+  <div class="container">
+    <!-- Brand Logo / Name -->
+    <a class="navbar-brand fw-bold" href="/">MyStore</a>
+
+    <!-- Mobile Hamburger Button -->
+    <button
+      class="navbar-toggler"
+      type="button"
+      data-bs-toggle="collapse"
+      data-bs-target="#mainNavbar"
+      aria-controls="mainNavbar"
+      aria-expanded="false"
+      aria-label="Toggle navigation"
+    >
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <!-- Navbar Links -->
+    <div class="collapse navbar-collapse" id="mainNavbar">
+      <!-- Left Side Links -->
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+        <li class="nav-item">
+          <a class="nav-link" href="/">Home</a>
+        </li>
+        {% if request.user.is_authenticated %}
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'product:show-saler-product' %}">My Products</a>
+          </li>
+        {% endif %}
+      </ul>
+
+      <!-- Right Side Auth Buttons -->
+      <div class="d-flex align-items-center gap-2">
+        {% if request.user.is_authenticated %}
+          <span class="text-light small me-2">
+            Hi, <strong>{{ request.user.email }}</strong>
+          </span>
+
+          <!-- Logout ke liye POST form use karna best security practice hai -->
+          <form method="POST" action="{% url 'account:logout-user' %}" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-danger btn-sm">
+              Logout
+            </button>
+          </form>
+        {% else %}
+          <a href="{% url 'account:login-user' %}" class="btn btn-outline-light btn-sm">
+            Login
+          </a>
+          <a href="{% url 'account:user-signup' %}" class="btn btn-primary btn-sm">
+            Sign Up
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</nav>
