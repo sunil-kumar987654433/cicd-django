@@ -1,9 +1,7 @@
 # ---------- Builder Stage ----------
 FROM python:3.13.16-slim AS builder
 
-ENV PYTHONDONTWRITEBYTECODE=1 
-ENV PYTHONUNBUFFERED=1
-
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /usr/src/app
 
 RUN apt-get update \
@@ -16,7 +14,7 @@ RUN pip install --no-cache-dir --upgrade pip \
 
 
 # ---------- Final Stage ----------
-FROM python:3.13.16-slim
+FROM python:3.13.16-slim AS app
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /usr/src/app
@@ -43,5 +41,12 @@ USER appuser
 EXPOSE 8000
 
 ENTRYPOINT ["/usr/src/app/entrypoint.sh"]
-# Replace "config" with your Django project folder name
+# Production server
 CMD ["gunicorn", "backend.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2"]
+
+
+# ---------- Nginx Stage ----------
+FROM nginx:stable-alpine AS nginx
+
+COPY nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY --from=app /usr/src/app/staticfiles /usr/share/nginx/static

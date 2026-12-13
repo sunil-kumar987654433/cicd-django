@@ -13,4 +13,6 @@ uv.lock
 db.sqlite3
 pyproject.toml
 media/
-.env.test
+.env*
+.terraform/
+*.tfstate*
