@@ -9,3 +9,4 @@ class HealthCheckMiddleware:
         if request.path == "/health/":
             return HttpResponse("ok")
         return self.get_response(request)
+    

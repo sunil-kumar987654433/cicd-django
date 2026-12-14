@@ -15,4 +15,14 @@ pyproject.toml
 media/
 .env*
 .terraform/
+
 *.tfstate*
+.git
+.github
+.env*
+terraform/
+__pycache__/
+*.pyc
+venv/
+.venv/
+db.sqlite3
