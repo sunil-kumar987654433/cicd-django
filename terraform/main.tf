@@ -13,7 +13,7 @@ variable "name" { default = "django-app" }
 variable "github_sub_prefix" { type = string }
 
 # e.g. "www.example.com"; leave empty if you have no domain yet
-variable "domain_name" { default = "www.begining.in" }
+variable "domain_name" { default = "www.begining.fun" }
 
 provider "aws" { region = var.region }
 
