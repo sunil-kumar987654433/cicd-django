@@ -40,6 +40,12 @@ resource "aws_security_group" "alb" {
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
+  ingress {
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
   egress {
     from_port   = 0
     to_port     = 0
@@ -232,8 +238,12 @@ resource "aws_lb_listener" "http" {
   port              = 80
   protocol          = "HTTP"
   default_action {
-    type             = "forward"
-    target_group_arn = aws_lb_target_group.app.arn
+    type = "redirect"
+    redirect {
+      port        = "443"
+      protocol    = "HTTPS"
+      status_code = "HTTP_301"
+    }
   }
 }
 
@@ -328,7 +338,7 @@ resource "aws_ecs_service" "app" {
   # GitHub Actions deploys new revisions, so Terraform must not revert them
   lifecycle { ignore_changes = [task_definition] }
 
-  depends_on = [aws_lb_listener.http, aws_autoscaling_group.ecs]
+  depends_on = [aws_lb_listener.http, aws_lb_listener.https, aws_autoscaling_group.ecs]
 }
 
 # ---------- GitHub Actions login (OIDC) ----------
@@ -377,4 +387,4 @@ resource "aws_iam_role_policy" "github" {
 }
 
 output "github_role_arn" { value = aws_iam_role.github.arn }
-output "app_url" { value = "http://${aws_lb.app.dns_name}" }
+output "app_url" { value = "https://${var.domain_name}" }
